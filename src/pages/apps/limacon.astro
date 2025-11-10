@@ -1,0 +1,362 @@
+---
+// src/pages/about.astro
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const pageTitle = "Limacon Curve Visualization";
+const pageDescription =
+  "Visualization of a Limacon curve, which is a type of roulette curve. Adjust parameters to see how they affect the shape";
+---
+
+<BaseLayout>
+  <Fragment slot="head">
+    <title>Limacon Curve Visualization</title>
+    <meta name="description" content={pageDescription} />
+    <meta property="og:title" content={pageTitle} />
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: #f5f7fa;
+        color: #333;
+      }
+      h1 {
+        text-align: center;
+        color: #2c3e50;
+      }
+      .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+      }
+      .controls {
+        background-color: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 15px;
+      }
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        min-width: 150px;
+      }
+      label {
+        margin-bottom: 5px;
+        font-weight: 500;
+      }
+      input[type="range"] {
+        width: 100%;
+      }
+      .value-display {
+        text-align: center;
+        font-size: 0.9em;
+        color: #7f8c8d;
+      }
+      .graph-container {
+        background-color: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+      svg {
+        border: 1px solid #ddd;
+        background-color: #f9f9f9;
+      }
+      .info {
+        background-color: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        width: 100%;
+      }
+      .equation {
+        font-family: "Cambria Math", serif;
+        font-size: 1.2em;
+        text-align: center;
+        margin: 10px 0;
+      }
+      .limacon-types {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .type-btn {
+        padding: 5px 10px;
+        border: 1px solid #3498db;
+        background-color: white;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .type-btn:hover {
+        background-color: #ebf5fb;
+      }
+      .type-btn.active {
+        background-color: #3498db;
+        color: white;
+      }
+    </style>
+  </Fragment>
+  <main>
+    <div class="container">
+      <h1>Limacon Curve Visualization</h1>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="a">Parameter a:</label>
+          <input type="range" id="a" min="10" max="200" value="100" />
+          <div class="value-display" id="a-value">100</div>
+        </div>
+        <div class="control-group">
+          <label for="b">Parameter b:</label>
+          <input type="range" id="b" min="10" max="200" value="50" />
+          <div class="value-display" id="b-value">50</div>
+        </div>
+        <div class="control-group">
+          <label for="scale">Scale:</label>
+          <input type="range" id="scale" min="1" max="5" value="2" step="0.1" />
+          <div class="value-display" id="scale-value">2</div>
+        </div>
+      </div>
+
+      <div class="limacon-types">
+        <div class="type-btn active" data-a="100" data-b="50">
+          Standard Limacon
+        </div>
+        <div class="type-btn" data-a="100" data-b="100">Cardioid</div>
+        <div class="type-btn" data-a="100" data-b="150">Dimpled Limacon</div>
+        <div class="type-btn" data-a="100" data-b="200">Convex Limacon</div>
+      </div>
+
+      <div class="graph-container">
+        <svg
+          id="limacon-svg"
+          width="600"
+          height="600"
+          viewBox="-300 -300 600 600"></svg>
+      </div>
+
+      <div class="info">
+        <p>A Limacon is a roulette curve defined in polar coordinates as:</p>
+        <div class="equation">r = a + b·cos(θ)</div>
+        <p>or</p>
+        <div class="equation">r = a + b·sin(θ)</div>
+        <p>
+          Adjust the parameters to see how they affect the shape of the curve.
+        </p>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const svg = document.getElementById("limacon-svg");
+        const aSlider = document.getElementById("a");
+        const bSlider = document.getElementById("b")!;
+        const scaleSlider = document.getElementById("scale")!;
+        const aValue = document.getElementById("a-value");
+        const bValue = document.getElementById("b-value");
+        const scaleValue = document.getElementById("scale-value");
+        const typeButtons = document.querySelectorAll(".type-btn");
+
+        let a = parseInt(aSlider!.value);
+        let b = parseInt(bSlider.value);
+        let scale = parseFloat(scaleSlider.value);
+
+        // Initialize the graph
+        drawLimacon();
+
+        // Event listeners for sliders
+        aSlider.addEventListener("input", function () {
+          a = parseInt(this.value);
+          aValue.textContent = a;
+          drawLimacon();
+        });
+
+        bSlider.addEventListener("input", function () {
+          b = parseInt(this.value);
+          bValue.textContent = b;
+          drawLimacon();
+        });
+
+        scaleSlider.addEventListener("input", function () {
+          scale = parseFloat(this.value);
+          scaleValue.textContent = scale;
+          drawLimacon();
+        });
+
+        // Event listeners for type buttons
+        typeButtons.forEach((button) => {
+          button.addEventListener("click", function () {
+            typeButtons.forEach((btn) => btn.classList.remove("active"));
+            this.classList.add("active");
+
+            const newA = parseInt(this.getAttribute("data-a"));
+            const newB = parseInt(this.getAttribute("data-b"));
+
+            aSlider.value = newA;
+            bSlider.value = newB;
+            a = newA;
+            b = newB;
+            aValue.textContent = newA;
+            bValue.textContent = newB;
+
+            drawLimacon();
+          });
+        });
+
+        function drawLimacon() {
+          // Clear previous drawing
+          while (svg.firstChild) {
+            svg.removeChild(svg.firstChild);
+          }
+
+          // Draw coordinate axes
+          drawAxes();
+
+          // Draw the limacon curve
+          const path = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path"
+          );
+          let pathData = "";
+
+          // Calculate points for the limacon curve
+          const numPoints = 500;
+          for (let i = 0; i <= numPoints; i++) {
+            const theta = (i / numPoints) * 2 * Math.PI;
+            // Using the polar equation: r = a + b*cos(theta)
+            const r = a + b * Math.cos(theta);
+
+            // Convert polar to Cartesian coordinates
+            const x = r * Math.cos(theta) * scale;
+            const y = r * Math.sin(theta) * scale;
+
+            if (i === 0) {
+              pathData += `M ${x} ${y} `;
+            } else {
+              pathData += `L ${x} ${y} `;
+            }
+          }
+
+          path.setAttribute("d", pathData);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", "#e74c3c");
+          path.setAttribute("stroke-width", "2");
+
+          svg.appendChild(path);
+        }
+
+        function drawAxes() {
+          // Draw x-axis
+          const xAxis = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "line"
+          );
+          xAxis.setAttribute("x1", "-300");
+          xAxis.setAttribute("y1", "0");
+          xAxis.setAttribute("x2", "300");
+          xAxis.setAttribute("y2", "0");
+          xAxis.setAttribute("stroke", "#7f8c8d");
+          xAxis.setAttribute("stroke-width", "1");
+          svg.appendChild(xAxis);
+
+          // Draw y-axis
+          const yAxis = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "line"
+          );
+          yAxis.setAttribute("x1", "0");
+          yAxis.setAttribute("y1", "-300");
+          yAxis.setAttribute("x2", "0");
+          yAxis.setAttribute("y2", "300");
+          yAxis.setAttribute("stroke", "#7f8c8d");
+          yAxis.setAttribute("stroke-width", "1");
+          svg.appendChild(yAxis);
+
+          // Draw grid lines
+          for (let i = -250; i <= 250; i += 50) {
+            // Vertical grid lines
+            const vLine = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "line"
+            );
+            vLine.setAttribute("x1", i);
+            vLine.setAttribute("y1", "-300");
+            vLine.setAttribute("x2", i);
+            vLine.setAttribute("y2", "300");
+            vLine.setAttribute("stroke", "#ecf0f1");
+            vLine.setAttribute("stroke-width", "0.5");
+            svg.appendChild(vLine);
+
+            // Horizontal grid lines
+            const hLine = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "line"
+            );
+            hLine.setAttribute("x1", "-300");
+            hLine.setAttribute("y1", i);
+            hLine.setAttribute("x2", "300");
+            hLine.setAttribute("y2", i);
+            hLine.setAttribute("stroke", "#ecf0f1");
+            hLine.setAttribute("stroke-width", "0.5");
+            svg.appendChild(hLine);
+          }
+
+          // Draw axis labels
+          for (let i = -250; i <= 250; i += 50) {
+            if (i === 0) continue;
+
+            // X-axis labels
+            const xLabel = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "text"
+            );
+            xLabel.setAttribute("x", i + "");
+            xLabel.setAttribute("y", 15 + "");
+            xLabel.setAttribute("text-anchor", "middle");
+            xLabel.setAttribute("font-size", "12");
+            xLabel.setAttribute("fill", "#7f8c8d");
+            xLabel.textContent = (i / 50).toString();
+            svg.appendChild(xLabel);
+
+            // Y-axis labels
+            const yLabel = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "text"
+            );
+            yLabel.setAttribute("x", 15);
+            yLabel.setAttribute("y", -i);
+            yLabel.setAttribute("text-anchor", "start");
+            yLabel.setAttribute("font-size", "12");
+            yLabel.setAttribute("fill", "#7f8c8d");
+            yLabel.textContent = -i / 50;
+            svg.appendChild(yLabel);
+          }
+
+          // Draw origin label
+          const originLabel = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "text"
+          );
+          originLabel.setAttribute("x", 10);
+          originLabel.setAttribute("y", 15);
+          originLabel.setAttribute("font-size", "12");
+          originLabel.setAttribute("fill", "#7f8c8d");
+          originLabel.textContent = "0";
+          svg.appendChild(originLabel);
+        }
+      });
+    </script>
+  </main>
+</BaseLayout>
